@@ -129,7 +129,9 @@ function initDynamicConfig() {
 
   const cfg = WEDDING_CONFIG;
 
-  if (new URLSearchParams(window.location.search).get('day') === 'sunday') {
+  const urlParams = new URLSearchParams(window.location.search);
+
+  if (urlParams.get('day') === 'sunday') {
     const sundayDateText = '9:30 | CHỦ NHẬT | 29.11.2026';
     if (cfg.dateDisplay) cfg.dateDisplay.fullDateText = sundayDateText;
     if (cfg.venueBride) cfg.venueBride.time = sundayDateText;
@@ -139,6 +141,41 @@ function initDynamicConfig() {
         cfg.timeline[0].time = "9:00";
         cfg.timeline[1].time = "9:30";
         cfg.timeline[2].time = "12:00";
+    }
+  }
+
+  const customTimeRaw = urlParams.get('time') || urlParams.get('hour');
+  if (customTimeRaw && customTimeRaw.trim()) {
+    let customTime = customTimeRaw.trim();
+    if (/^\d{1,2}$/.test(customTime)) {
+      customTime = `${customTime}:00`;
+    } else if (/^\d{1,2}[hH]\d{2}$/.test(customTime)) {
+      customTime = customTime.replace(/[hH]/, ':');
+    } else if (/^\d{1,2}[hH]$/.test(customTime)) {
+      customTime = customTime.replace(/[hH]/, ':00');
+    }
+
+    const replaceTimePart = (str) => {
+      if (!str || !str.includes('|')) return str;
+      const parts = str.split('|');
+      parts[0] = `${customTime} `;
+      return parts.join('|');
+    };
+
+    if (cfg.dateDisplay && cfg.dateDisplay.fullDateText) {
+      cfg.dateDisplay.fullDateText = replaceTimePart(cfg.dateDisplay.fullDateText);
+    }
+    if (cfg.venueBride && cfg.venueBride.time) {
+      cfg.venueBride.time = replaceTimePart(cfg.venueBride.time);
+    }
+    if (cfg.venueGroom && cfg.venueGroom.time) {
+      cfg.venueGroom.time = replaceTimePart(cfg.venueGroom.time);
+    }
+    if (cfg.venue && cfg.venue.time) {
+      cfg.venue.time = replaceTimePart(cfg.venue.time);
+    }
+    if (Array.isArray(cfg.timeline) && cfg.timeline[0]) {
+      cfg.timeline[0].time = customTime;
     }
   }
 
